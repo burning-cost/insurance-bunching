@@ -89,8 +89,10 @@ def policy_dataframe(rng):
 def multi_threshold_data(rng):
     """
     Data with genuine bunching at 5000 and 10000, none at 7500.
+    Uses uniform distribution so no threshold has natural excess mass.
     """
-    smooth = rng.normal(7500, 2000, 8000)
+    # Uniform over [2000, 14000] -- no location preference
+    smooth = rng.uniform(2000, 14000, 8000)
     bunched_5k = np.full(600, 5000.0)
     bunched_10k = np.full(400, 10000.0)
     z = np.concatenate([smooth, bunched_5k, bunched_10k])

@@ -151,7 +151,7 @@ class TestBunchingEstimatorFit:
         s = result.summary()
         assert isinstance(s, str)
         assert "Excess mass B" in s
-        assert str(threshold) in s
+        assert "5,000.00" in s  # threshold formatted as :,.2f
 
     def test_different_seed_gives_different_boot(self, simple_bunching_data):
         z, threshold = simple_bunching_data

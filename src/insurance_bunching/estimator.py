@@ -21,6 +21,7 @@ from typing import Optional, Union
 import numpy as np
 import numpy.typing as npt
 import pandas as pd
+from scipy import stats as _stats
 import matplotlib.pyplot as plt
 import matplotlib.figure
 
@@ -407,19 +408,16 @@ class BunchingEstimator:
         B_se = float(np.std(B_boot, ddof=1))
         B_ci = (float(np.percentile(B_boot, 2.5)), float(np.percentile(B_boot, 97.5)))
 
-        # P-value: fraction of bootstrap B that are <= 0 (two-sided)
-        # Using the bootstrap distribution centred at B_hat
-        B_centred = B_boot - B_hat
-        p_value = float(
-            2 * min(
-                np.mean(B_centred >= B_hat),
-                np.mean(B_centred <= -B_hat),
-                0.5,
-            )
-        )
-        # More standard: fraction of |B_boot| that are >= |B_hat| under H0: B=0
-        p_value = float(np.mean(np.abs(B_boot - np.mean(B_boot)) >= np.abs(B_hat - np.mean(B_boot))))
-        p_value = max(p_value, 1.0 / self.n_boot)
+        # P-value: normal approximation using bootstrap SE.
+        # z = B_hat / B_se; p = 2 * Phi(-|z|). This is standard in the
+        # bunching literature and avoids the degenerate bootstrap-test problem
+        # where all B_boot are tightly clustered around a large B_hat.
+        if B_se > 0:
+            z_stat = B_hat / B_se
+            p_value = float(2 * _stats.norm.sf(abs(z_stat)))
+            p_value = max(p_value, 1e-10)
+        else:
+            p_value = 1.0
 
         # Elasticity
         elasticity, elasticity_ci = self._compute_elasticity(B_hat, B_boot)
